@@ -61,6 +61,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [farmers, setFarmers] = useState([]);
+  const [allCrops, setAllCrops] = useState([]);
   const [crops, setCrops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, type: '', id: null, name: '' });
@@ -88,21 +89,44 @@ const AdminDashboard = () => {
     loadData();
   }, []);
 
+  const normalizeCategory = (category) => (category || '').toUpperCase();
+
+  const filterCropsByTab = (list, tabIndex) => {
+    if (!Array.isArray(list)) return [];
+    switch (tabIndex) {
+      case 1: // New Arrivals
+        return list.filter(c => {
+          const cat = normalizeCategory(c.category);
+          return cat === 'NEW_ARRIVAL' || cat === '' || cat === 'PRODUCTS';
+        });
+      case 2: // Seeds & Saplings
+        return list.filter(c => normalizeCategory(c.category) === 'SEEDS_SAPLINGS');
+      default: // Products tab gets every item that isn't Seeds & Saplings
+        return list.filter(c => normalizeCategory(c.category) !== 'SEEDS_SAPLINGS');
+    }
+  };
+
   const loadData = async () => {
     setLoading(true);
     try {
-      const [statsRes, usersRes, farmersRes] = await Promise.all([
+      const [statsRes, usersRes, farmersRes, cropsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/admin/stats`),
         fetch(`${API_BASE_URL}/admin/users`),
         fetch(`${API_BASE_URL}/admin/farmers`),
+        fetch(`${API_BASE_URL}/admin/crops`)
       ]);
 
       if (statsRes.ok) setStats(await statsRes.json());
       if (usersRes.ok) setUsers(await usersRes.json());
       if (farmersRes.ok) setFarmers(await farmersRes.json());
-      
-      // Load crops based on active tab
-      await loadCropsByCategory();
+      if (cropsRes.ok) {
+        const data = await cropsRes.json();
+        setAllCrops(data);
+        setCrops(filterCropsByTab(data, activeTab));
+      } else {
+        setAllCrops([]);
+        setCrops([]);
+      }
     } catch (error) {
       setAlert({ open: true, message: 'Failed to load data', severity: 'error' });
     } finally {
@@ -110,31 +134,10 @@ const AdminDashboard = () => {
     }
   };
 
-  const loadCropsByCategory = async () => {
-    const categories = ['PRODUCTS', 'NEW_ARRIVAL', 'SEEDS_SAPLINGS'];
-    const category = categories[activeTab];
-    
-    try {
-      const res = await fetch(`${API_BASE_URL}/admin/crops/category/${category}`);
-      if (res.ok) {
-        const data = await res.json();
-        setCrops(data);
-      } else {
-        // If no crops found for category, show empty array
-        setCrops([]);
-      }
-    } catch (error) {
-      console.error('Failed to load crops by category:', error);
-      setCrops([]);
-    }
-  };
-
   useEffect(() => {
-    if (!loading) {
-      loadCropsByCategory();
-    }
+    setCrops(filterCropsByTab(allCrops, activeTab));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, allCrops]);
 
   const handleDelete = async () => {
     try {
@@ -164,7 +167,7 @@ const AdminDashboard = () => {
       });
       if (res.ok) {
         setAlert({ open: true, message: 'Category updated successfully', severity: 'success' });
-        loadCropsByCategory();
+        loadData();
       } else {
         setAlert({ open: true, message: 'Failed to update category', severity: 'error' });
       }
@@ -235,7 +238,7 @@ const AdminDashboard = () => {
       if (res.ok) {
         setAlert({ open: true, message: 'Crop updated successfully', severity: 'success' });
         handleCloseEditDialog();
-        loadCropsByCategory();
+        loadData();
       } else {
         const errorData = await res.json().catch(() => ({}));
         setAlert({ 

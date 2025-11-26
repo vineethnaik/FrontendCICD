@@ -7,14 +7,13 @@ import {
   Button,
   Paper,
   Alert,
-  InputAdornment,
-  IconButton,
 } from '@mui/material';
-import { Visibility, VisibilityOff, AdminPanelSettings } from '@mui/icons-material';
+import { AdminPanelSettings } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
+import { requestOtp, verifyOtp } from '../api/adminOtpClient';
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
+const ADMIN_EMAIL = 'pandu31417@gmail.com';
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(4),
@@ -27,73 +26,51 @@ const StyledPaper = styled(Paper)(({ theme }) => ({
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    username: '',
-    password: '',
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState({ type: null, text: '' });
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-    setError('');
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
+  const handleSendOtp = async () => {
+    setMessage({ type: null, text: '' });
+    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
+      setMessage({ type: 'error', text: 'Only the authorized email is allowed.' });
+      return;
+    }
     try {
-      // Verify username and password are both exactly "admin"
-      if (formData.username.trim() !== 'admin' || formData.password !== 'admin') {
-        setError('Invalid username or password');
-        setLoading(false);
-        return;
-      }
-
-      // If credentials are correct, proceed with backend authentication
-      const email = 'admin@agrizen.com';
-      const payload = { 
-        email: email,
-        password: formData.password, 
-        role: 'ADMIN' 
-      };
-      
-      const res = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        // Check if role is ADMIN (handle both string and enum serialization)
-        const userRole = data.role?.toString() || data.role;
-        if (data && data.success && userRole === 'ADMIN') {
-          localStorage.setItem('userId', String(data.userId));
-          localStorage.setItem('role', 'ADMIN');
-          localStorage.setItem('name', data.name || 'Admin');
-          localStorage.setItem('email', data.email || email);
-          
-          // Navigate directly to admin dashboard after successful login
-          navigate('/admin-dashboard', { replace: true });
-        } else {
-          setError('Invalid admin credentials');
-        }
-      } else {
-        const errorData = await res.json().catch(() => ({}));
-        setError(errorData.message || 'Invalid username or password');
-      }
+      setLoading(true);
+      await requestOtp(email.trim());
+      setOtpSent(true);
+      setMessage({ type: 'success', text: 'OTP sent. Check your Gmail inbox.' });
     } catch (err) {
-      setError('Could not connect to server. Please ensure backend is running.');
+      setMessage({ type: 'error', text: err.response?.data?.message || 'Failed to send OTP.' });
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setMessage({ type: null, text: '' });
+    try {
+      setLoading(true);
+      const { data } = await verifyOtp(email.trim(), otp.trim());
+      localStorage.setItem('adminToken', data.token);
+      localStorage.setItem('role', 'ADMIN');
+      localStorage.setItem('email', email.trim());
+      setMessage({ type: 'success', text: 'Verified! Redirecting...' });
+      navigate('/admin-dashboard', { replace: true });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.response?.data?.message || 'Invalid OTP.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = () => {
+    setOtp('');
+    handleSendOtp();
   };
 
   return (
@@ -141,24 +118,23 @@ const AdminLogin = () => {
             </Typography>
           </Box>
 
-          {error && (
-            <Alert severity="error" sx={{ mb: 3, fontFamily: "'Inter', sans-serif" }}>
-              {error}
+          {message.text && (
+            <Alert severity={message.type || 'info'} sx={{ mb: 3, fontFamily: "'Inter', sans-serif" }}>
+              {message.text}
             </Alert>
           )}
 
-          <Box component="form" onSubmit={handleSubmit}>
+          <Box component="form" onSubmit={handleVerifyOtp}>
             <TextField
               margin="normal"
               required
               fullWidth
-              id="username"
-              label="Username"
-              name="username"
-              autoComplete="username"
-              autoFocus
-              value={formData.username}
-              onChange={handleChange}
+              id="admin-email"
+              label="Admin Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={otpSent}
               sx={{
                 mb: 2,
                 '& .MuiOutlinedInput-root': {
@@ -167,59 +143,84 @@ const AdminLogin = () => {
                 }
               }}
             />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type={showPassword ? 'text' : 'password'}
-              id="password"
-              autoComplete="current-password"
-              value={formData.password}
-              onChange={handleChange}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label="toggle password visibility"
-                      onClick={() => setShowPassword(!showPassword)}
-                      edge="end"
-                    >
-                      {showPassword ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                mb: 3,
-                '& .MuiOutlinedInput-root': {
+            {!otpSent && (
+              <Button
+                fullWidth
+                variant="contained"
+                disabled={loading}
+                onClick={handleSendOtp}
+                sx={{
+                  mb: 3,
+                  py: 1.2,
                   borderRadius: 2,
-                  fontFamily: "'Inter', sans-serif",
-                }
-              }}
-            />
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              disabled={loading}
-              sx={{
-                py: 1.5,
-                borderRadius: 2,
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 600,
-                fontSize: '1rem',
-                background: 'linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%)',
-                boxShadow: '0 4px 12px rgba(46, 125, 50, 0.3)',
-                '&:hover': {
-                  background: 'linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%)',
-                  boxShadow: '0 6px 20px rgba(46, 125, 50, 0.4)',
-                },
-              }}
-            >
-              {loading ? 'Logging in...' : 'Login as Admin'}
-            </Button>
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 600,
+                  background: 'linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%)',
+                  boxShadow: '0 4px 12px rgba(46, 125, 50, 0.3)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%)',
+                    boxShadow: '0 6px 20px rgba(46, 125, 50, 0.4)',
+                  },
+                }}
+              >
+                {loading ? 'Sending OTP...' : 'Send OTP'}
+              </Button>
+            )}
+
+            {otpSent && (
+              <>
+                <TextField
+                  margin="normal"
+                  required
+                  fullWidth
+                  id="admin-otp"
+                  label="Enter 6-digit OTP"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  sx={{
+                    mb: 2,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      fontFamily: "'Inter', sans-serif",
+                    }
+                  }}
+                />
+                <Button
+                  type="submit"
+                  fullWidth
+                  variant="contained"
+                  disabled={loading || otp.length !== 6}
+                  sx={{
+                    py: 1.2,
+                    borderRadius: 2,
+                    fontFamily: "'Poppins', sans-serif",
+                    fontWeight: 600,
+                    background: 'linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%)',
+                    boxShadow: '0 4px 12px rgba(46, 125, 50, 0.3)',
+                    '&:hover': {
+                      background: 'linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%)',
+                      boxShadow: '0 6px 20px rgba(46, 125, 50, 0.4)',
+                    },
+                  }}
+                >
+                  {loading ? 'Verifying...' : 'Verify & Login'}
+                </Button>
+                <Button
+                  fullWidth
+                  variant="text"
+                  onClick={handleResend}
+                  disabled={loading}
+                  sx={{
+                    mt: 1.5,
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 600,
+                    color: '#2E7D32',
+                  }}
+                >
+                  Resend OTP
+                </Button>
+              </>
+            )}
           </Box>
         </StyledPaper>
       </Container>

@@ -28,14 +28,16 @@ import {
   FormGroup,
   FormControlLabel,
   Rating,
-  Stack
+  Stack,
+  IconButton
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { ShoppingCart, Verified } from '@mui/icons-material';
+import { ShoppingCart, Verified, GitHub, Instagram as InstagramIcon, LinkedIn as LinkedInIcon, Email as EmailIcon, Phone as PhoneIcon, LocationOn as LocationIcon } from '@mui/icons-material';
 import NavBar from './NavBar';
 import { SearchContext } from './SearchContext';
 import { CartContext } from './CartContext';
 import { useNavigate } from 'react-router-dom';
+import { mapCropToProduct, filterBySection } from '../utils/productMapper';
 
 // Premium styled components matching ProductsPage
 const Sidebar = styled(Paper)(({ theme }) => ({
@@ -161,6 +163,64 @@ const ProductImageBox = styled(Box)(({ theme }) => ({
   },
 }));
 
+const ListProductCard = styled(Card)(({ theme }) => ({
+  borderRadius: 20,
+  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08)',
+  marginBottom: theme.spacing(3),
+  background: '#ffffff',
+  border: '1px solid rgba(46, 125, 50, 0.1)',
+  overflow: 'hidden',
+  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+  position: 'relative',
+  display: 'flex',
+  flexDirection: 'row',
+  '&:hover': {
+    transform: 'translateY(-4px)',
+    boxShadow: '0 12px 32px rgba(46, 125, 50, 0.15)',
+    borderColor: 'rgba(46, 125, 50, 0.3)',
+  },
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: 4,
+    background: 'linear-gradient(180deg, #2E7D32 0%, #66BB6A 100%)',
+    opacity: 0,
+    transition: 'opacity 0.3s ease',
+  },
+  '&:hover::before': {
+    opacity: 1,
+  },
+}));
+
+const ListProductImageBox = styled(Box)(({ theme }) => ({
+  width: 250,
+  minWidth: 250,
+  height: 200,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  background: 'linear-gradient(135deg, #f8faf9 0%, #e8f5e9 100%)',
+  position: 'relative',
+  overflow: 'hidden',
+  '& img': {
+    transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+    maxHeight: '100%',
+    maxWidth: '100%',
+    objectFit: 'cover',
+  },
+  '&:hover img': {
+    transform: 'scale(1.1)',
+  },
+  [theme.breakpoints.down('sm')]: {
+    width: '100%',
+    minWidth: '100%',
+    height: 200,
+  },
+}));
+
 const StyledButton = styled(Button)(({ theme }) => ({
   borderRadius: 12,
   padding: '10px 24px',
@@ -177,66 +237,26 @@ const StyledButton = styled(Button)(({ theme }) => ({
   },
 }));
 
-const newArrivalProducts = [
-  {
-    name: 'Organic Tomatoes',
-    farm: 'Sunshine Farms',
-    location: 'Riverside, CA',
-    price: '₹45',
-    unit: '/ kg',
-    image: 'https://images.unsplash.com/photo-1546094097-24607dd23f8e?w=500&auto=format&fit=crop&q=60',
-    rating: 4.5,
-    reviews: 128,
-    category: 'Vegetables',
-    organic: true,
-    fairPrice: true,
-    isNew: true
-  },
-  {
-    name: 'Fresh Spinach',
-    farm: 'Green Valley Farm',
-    location: 'Sonoma, CA',
-    price: '₹30',
-    unit: '/ bunch',
-    image: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=500&auto=format&fit=crop&q=60',
-    rating: 4.2,
-    reviews: 95,
-    category: 'Vegetables',
-    organic: true,
-    fairPrice: false,
-    isNew: true
-  },
-  {
-    name: 'Organic Apples',
-    farm: 'Apple Orchard',
-    location: 'Fresno, CA',
-    price: '₹60',
-    unit: '/ kg',
-    image: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?w=500&auto=format&fit=crop&q=60',
-    rating: 4.8,
-    reviews: 203,
-    category: 'Fruits',
-    organic: true,
-    fairPrice: true,
-    isNew: true
-  },
-  {
-    name: 'Fresh Strawberries',
-    farm: 'Berry Good Farms',
-    location: 'Santa Cruz, CA',
-    price: '₹75',
-    unit: '/ basket',
-    image: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=500&auto=format&fit=crop&q=60',
-    rating: 4.6,
-    reviews: 167,
-    category: 'Fruits',
-    organic: false,
-    fairPrice: true,
-    isNew: true
-  }
-];
+const Footer = styled(Box)(({ theme }) => ({
+  background: 'linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%)',
+  color: '#fff',
+  padding: theme.spacing(6, 0, 3),
+  marginTop: theme.spacing(10),
+}));
 
-const categories = ['Vegetables', 'Fruits'];
+const SocialIcon = styled(IconButton)(({ theme }) => ({
+  color: '#fff',
+  background: 'rgba(255, 255, 255, 0.1)',
+  margin: theme.spacing(0, 0.5),
+  '&:hover': {
+    background: 'rgba(255, 255, 255, 0.2)',
+    transform: 'scale(1.1)',
+  },
+}));
+
+const primaryGradient = 'linear-gradient(135deg, #2d6a4f 0%, #52b788 100%)';
+
+const categories = ['Vegetables', 'Fruits', 'Seeds & Saplings'];
 
 const API = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
 const BACKEND_ORIGIN = API.replace(/\/?api\/?$/, '');
@@ -247,56 +267,24 @@ const NewArrivalPage = () => {
   const { addToCart } = useContext(CartContext);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [priceRange, setPriceRange] = useState([0, 200]);
-  const [sortBy, setSortBy] = useState('name');
+  const [sortBy, setSortBy] = useState('latest');
+  const [view, setView] = useState('Grid');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [serverProducts, setServerProducts] = useState([]);
 
-  // Fetch crops from backend - both NEW_ARRIVAL and SEEDS_SAPLINGS (new seeds & saplings)
+  // Fetch crops once and derive sections client-side so New Arrivals stays in sync
   useEffect(() => {
     async function loadCrops() {
       try {
-        const [newArrivalRes, seedsRes] = await Promise.all([
-          fetch(`${API}/admin/crops/category/NEW_ARRIVAL`),
-          fetch(`${API}/admin/crops/category/SEEDS_SAPLINGS`)
-        ]);
-        
-        let allRows = [];
-        if (newArrivalRes.ok) {
-          const rows = await newArrivalRes.json();
-          allRows = [...allRows, ...rows];
+        const res = await fetch(`${API}/crops`);
+        if (!res.ok) {
+          console.error('Failed to fetch crops for New Arrival page:', res.status, res.statusText);
+          return;
         }
-        if (seedsRes.ok) {
-          const rows = await seedsRes.json();
-          allRows = [...allRows, ...rows];
-        }
-        
-        const mapped = allRows.map(r => {
-          let imageUrl = null;
-          if (r.imageUrl) {
-            if (r.imageUrl.startsWith('http://') || r.imageUrl.startsWith('https://')) {
-              imageUrl = r.imageUrl;
-            } else {
-              const cleanPath = r.imageUrl.startsWith('/') ? r.imageUrl : `/${r.imageUrl}`;
-              imageUrl = `${BACKEND_ORIGIN}${cleanPath}`;
-            }
-          }
-          return {
-            name: r.cropName,
-            farm: r.farmer?.name || 'Farmer',
-            location: r.location,
-            price: `₹${r.price}`,
-            unit: '/ unit',
-            image: imageUrl,
-            rating: 4.5,
-            reviews: Math.floor(Math.random() * 200) + 50,
-            category: r.cropType || 'Vegetables',
-            organic: false,
-            fairPrice: true,
-            isNew: true
-          };
-        });
+        const rows = await res.json();
+        const mapped = rows.map((row) => mapCropToProduct(row, BACKEND_ORIGIN));
         setServerProducts(mapped);
       } catch (err) {
         console.error('Failed to load new arrival crops:', err);
@@ -313,16 +301,17 @@ const NewArrivalPage = () => {
     );
   };
 
-  // Combine server products with demo products
-  const allProducts = serverProducts.length > 0 ? [...serverProducts, ...newArrivalProducts] : newArrivalProducts;
+  const newArrivalProducts = filterBySection(serverProducts, 'newArrivals');
 
-  let filteredProducts = allProducts.filter(product => {
+  let filteredProducts = newArrivalProducts.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
     const price = parseFloat(product.price.replace('₹', ''));
     const matchesPrice = price >= priceRange[0] && price <= priceRange[1];
-    const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(product.category);
+    const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(product.categoryLabel);
     return matchesSearch && matchesPrice && matchesCategory;
   });
+
+  const hasProducts = filteredProducts.length > 0;
 
   if (sortBy === 'price-asc') {
     filteredProducts = filteredProducts.sort((a, b) => parseFloat(a.price.replace('₹', '')) - parseFloat(b.price.replace('₹', '')));
@@ -330,8 +319,10 @@ const NewArrivalPage = () => {
     filteredProducts = filteredProducts.sort((a, b) => parseFloat(b.price.replace('₹', '')) - parseFloat(a.price.replace('₹', '')));
   } else if (sortBy === 'rating') {
     filteredProducts = filteredProducts.sort((a, b) => b.rating - a.rating);
-  } else {
+  } else if (sortBy === 'name') {
     filteredProducts = filteredProducts.sort((a, b) => a.name.localeCompare(b.name));
+  } else {
+    filteredProducts = filteredProducts.sort((a, b) => b.createdOrder - a.createdOrder);
   }
 
   const handlePriceChange = (event, newValue) => {
@@ -495,141 +486,311 @@ const NewArrivalPage = () => {
               >
                 New Arrivals
               </Typography>
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel sx={{ fontFamily: "'Inter', sans-serif" }}>Sort</InputLabel>
-                <Select 
-                  value={sortBy} 
-                  label="Sort" 
-                  onChange={handleSortChange}
-                  sx={{ 
-                    borderRadius: 2,
-                    fontFamily: "'Inter', sans-serif",
-                  }}
-                >
-                  <MenuItem value="name" sx={{ fontFamily: "'Inter', sans-serif" }}>Name</MenuItem>
-                  <MenuItem value="price-asc" sx={{ fontFamily: "'Inter', sans-serif" }}>Price: Low to High</MenuItem>
-                  <MenuItem value="price-desc" sx={{ fontFamily: "'Inter', sans-serif" }}>Price: High to Low</MenuItem>
-                  <MenuItem value="rating" sx={{ fontFamily: "'Inter', sans-serif" }}>Rating</MenuItem>
-                </Select>
-              </FormControl>
+              <Box display="flex" gap={2} flexWrap="wrap">
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                  <InputLabel sx={{ fontFamily: "'Inter', sans-serif" }}>Sort</InputLabel>
+                  <Select 
+                    value={sortBy} 
+                    label="Sort" 
+                    onChange={handleSortChange}
+                    sx={{ 
+                      borderRadius: 2,
+                      fontFamily: "'Inter', sans-serif",
+                    }}
+                  >
+                    <MenuItem value="latest" sx={{ fontFamily: "'Inter', sans-serif" }}>Latest</MenuItem>
+                    <MenuItem value="name" sx={{ fontFamily: "'Inter', sans-serif" }}>Name</MenuItem>
+                    <MenuItem value="price-asc" sx={{ fontFamily: "'Inter', sans-serif" }}>Price: Low to High</MenuItem>
+                    <MenuItem value="price-desc" sx={{ fontFamily: "'Inter', sans-serif" }}>Price: High to Low</MenuItem>
+                    <MenuItem value="rating" sx={{ fontFamily: "'Inter', sans-serif" }}>Rating</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                  <InputLabel sx={{ fontFamily: "'Inter', sans-serif" }}>View</InputLabel>
+                  <Select 
+                    value={view} 
+                    label="View" 
+                    onChange={e => setView(e.target.value)}
+                    sx={{ 
+                      borderRadius: 2,
+                      fontFamily: "'Inter', sans-serif",
+                    }}
+                  >
+                    <MenuItem value="Grid" sx={{ fontFamily: "'Inter', sans-serif" }}>Grid View</MenuItem>
+                    <MenuItem value="List" sx={{ fontFamily: "'Inter', sans-serif" }}>List View</MenuItem>
+                  </Select>
+                </FormControl>
+              </Box>
             </Box>
-            <Grid container spacing={3}>
-              {filteredProducts.map((product, idx) => (
-                <Grid item xs={12} sm={6} md={4} key={idx}>
-                  <ProductCard>
-                    <Box sx={{ p: 1.5, pb: 0.5, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                        {product.isNew && (
-                          <NewBadge label="New" size="small" />
-                        )}
-                        {product.organic && (
-                          <OrganicBadge 
-                            icon={<Verified sx={{ fontSize: 14, color: '#fff !important' }} />}
-                            label="Organic" 
-                            size="small" 
+            {hasProducts ? (
+              view === 'Grid' ? (
+                <Grid container spacing={3}>
+                  {filteredProducts.map((product, idx) => (
+                    <Grid item xs={12} sm={6} md={4} key={idx}>
+                      <ProductCard>
+                        <Box sx={{ p: 1.5, pb: 0.5, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                            {product.isNew && (
+                              <NewBadge label="New" size="small" />
+                            )}
+                            {product.organic && (
+                              <OrganicBadge 
+                                icon={<Verified sx={{ fontSize: 14, color: '#fff !important' }} />}
+                                label="Organic" 
+                                size="small" 
+                              />
+                            )}
+                            {product.fairPrice && (
+                              <FairPriceBadge label="Fair Price" size="small" />
+                            )}
+                          </Box>
+                        </Box>
+                        <ProductImageBox>
+                          <img 
+                            src={product.image} 
+                            alt={product.name} 
+                            style={{ 
+                              borderRadius: 12,
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover'
+                            }} 
                           />
+                        </ProductImageBox>
+                        <CardContent sx={{ p: 2 }}>
+                          <Typography 
+                            variant="h6" 
+                            fontWeight={700}
+                            sx={{ 
+                              fontFamily: "'Poppins', sans-serif",
+                              color: '#1B5E20',
+                              mb: 0.75,
+                              fontSize: '1rem'
+                            }}
+                          >
+                            {product.name}
+                          </Typography>
+                          <Typography 
+                            variant="body2" 
+                            sx={{ 
+                              color: '#666',
+                              fontFamily: "'Inter', sans-serif",
+                              mb: 1,
+                              fontSize: '0.85rem'
+                            }}
+                          >
+                            {product.farm} • {product.location}
+                          </Typography>
+                          <Stack direction="row" alignItems="center" spacing={1} mb={1}>
+                            <Rating 
+                              value={product.rating || 4.5} 
+                              precision={0.1} 
+                              readOnly 
+                              size="small"
+                              sx={{
+                                '& .MuiRating-iconFilled': {
+                                  color: '#FFB300',
+                                },
+                              }}
+                            />
+                            <Typography 
+                              variant="body2" 
+                              sx={{ 
+                                color: '#666',
+                                fontFamily: "'Inter', sans-serif",
+                                fontSize: '0.8rem'
+                              }}
+                            >
+                              ({product.reviews || 0} reviews)
+                            </Typography>
+                          </Stack>
+                          <Typography 
+                            variant="h5" 
+                            sx={{ 
+                              color: '#2E7D32',
+                              fontWeight: 700,
+                              fontFamily: "'Poppins', sans-serif",
+                            }}
+                          >
+                            {product.price} 
+                            <Typography 
+                              component="span" 
+                              sx={{ 
+                                color: '#999',
+                                fontSize: '0.9rem',
+                                fontWeight: 400,
+                                fontFamily: "'Inter', sans-serif",
+                                ml: 0.5
+                              }}
+                            >
+                              {product.unit}
+                            </Typography>
+                          </Typography>
+                        </CardContent>
+                        <CardActions sx={{ p: 1.5, pt: 0 }}>
+                          <StyledButton 
+                            variant="contained" 
+                            fullWidth 
+                            startIcon={<ShoppingCart />} 
+                            onClick={() => handleViewProduct(product)}
+                          >
+                            View Product
+                          </StyledButton>
+                        </CardActions>
+                      </ProductCard>
+                    </Grid>
+                  ))}
+                </Grid>
+              ) : (
+                <Box>
+                  {filteredProducts.map((product, idx) => (
+                    <ListProductCard key={idx}>
+                      <ListProductImageBox>
+                        {product.image ? (
+                          <img 
+                            src={product.image} 
+                            alt={product.name} 
+                            style={{ 
+                              borderRadius: 12,
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover'
+                            }}
+                            onError={(e) => {
+                              e.target.src = 'https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=600&q=80';
+                            }}
+                          />
+                        ) : (
+                          <div style={{ 
+                            width: '100%', 
+                            height: '100%', 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            justifyContent: 'center',
+                            color: '#999',
+                            fontSize: '0.9rem'
+                          }}>
+                            No Image
+                          </div>
                         )}
-                        {product.fairPrice && (
-                          <FairPriceBadge label="Fair Price" size="small" />
-                        )}
-                      </Box>
-                    </Box>
-                    <ProductImageBox>
-                      <img 
-                        src={product.image} 
-                        alt={product.name} 
-                        style={{ 
-                          borderRadius: 12,
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover'
-                        }} 
-                      />
-                    </ProductImageBox>
-                    <CardContent sx={{ p: 2 }}>
-                      <Typography 
-                        variant="h6" 
-                        fontWeight={700}
-                        sx={{ 
-                          fontFamily: "'Poppins', sans-serif",
-                          color: '#1B5E20',
-                          mb: 0.75,
-                          fontSize: '1rem'
-                        }}
-                      >
-                        {product.name}
-                      </Typography>
-                      <Typography 
-                        variant="body2" 
-                        sx={{ 
-                          color: '#666',
-                          fontFamily: "'Inter', sans-serif",
-                          mb: 1,
-                          fontSize: '0.85rem'
-                        }}
-                      >
-                        {product.farm} • {product.location}
-                      </Typography>
-                      <Stack direction="row" alignItems="center" spacing={1} mb={1}>
-                        <Rating 
-                          value={product.rating || 4.5} 
-                          precision={0.1} 
-                          readOnly 
-                          size="small"
-                          sx={{
-                            '& .MuiRating-iconFilled': {
-                              color: '#FFB300',
-                            },
+                      </ListProductImageBox>
+                      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', p: 3 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
+                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                            {product.isNew && (
+                              <NewBadge label="New" size="small" />
+                            )}
+                            {product.organic && (
+                              <OrganicBadge 
+                                icon={<Verified sx={{ fontSize: 14, color: '#fff !important' }} />}
+                                label="Organic" 
+                                size="small" 
+                              />
+                            )}
+                            {product.fairPrice && (
+                              <FairPriceBadge label="Fair Price" size="small" />
+                            )}
+                          </Box>
+                        </Box>
+                        <Typography 
+                          variant="h5" 
+                          fontWeight={700}
+                          sx={{ 
+                            fontFamily: "'Poppins', sans-serif",
+                            color: '#1B5E20',
+                            mb: 1,
                           }}
-                        />
+                        >
+                          {product.name}
+                        </Typography>
                         <Typography 
                           variant="body2" 
                           sx={{ 
                             color: '#666',
                             fontFamily: "'Inter', sans-serif",
-                            fontSize: '0.8rem'
+                            mb: 1.5,
+                            fontSize: '0.9rem'
                           }}
                         >
-                          ({product.reviews || 0} reviews)
+                          {product.farm} • {product.location}
                         </Typography>
-                      </Stack>
-                      <Typography 
-                        variant="h5" 
-                        sx={{ 
-                          color: '#2E7D32',
-                          fontWeight: 700,
-                          fontFamily: "'Poppins', sans-serif",
-                        }}
-                      >
-                        {product.price} 
-                        <Typography 
-                          component="span" 
-                          sx={{ 
-                            color: '#999',
-                            fontSize: '0.9rem',
-                            fontWeight: 400,
-                            fontFamily: "'Inter', sans-serif",
-                            ml: 0.5
-                          }}
-                        >
-                          {product.unit}
-                        </Typography>
-                      </Typography>
-                    </CardContent>
-                    <CardActions sx={{ p: 1.5, pt: 0 }}>
-                      <StyledButton 
-                        variant="contained" 
-                        fullWidth 
-                        startIcon={<ShoppingCart />} 
-                        onClick={() => handleViewProduct(product)}
-                      >
-                        View Product
-                      </StyledButton>
-                    </CardActions>
-                  </ProductCard>
-                </Grid>
-              ))}
-            </Grid>
+                        <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
+                          <Rating 
+                            value={product.rating || 4.5} 
+                            precision={0.1} 
+                            readOnly 
+                            size="small"
+                            sx={{
+                              '& .MuiRating-iconFilled': {
+                                color: '#FFB300',
+                              },
+                            }}
+                          />
+                          <Typography 
+                            variant="body2" 
+                            sx={{ 
+                              color: '#666',
+                              fontFamily: "'Inter', sans-serif",
+                              fontSize: '0.85rem'
+                            }}
+                          >
+                            ({product.reviews || 0} reviews)
+                          </Typography>
+                        </Stack>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto', flexWrap: 'wrap', gap: 2 }}>
+                          <Typography 
+                            variant="h4" 
+                            sx={{ 
+                              color: '#2E7D32',
+                              fontWeight: 700,
+                              fontFamily: "'Poppins', sans-serif",
+                            }}
+                          >
+                            {product.price} 
+                            <Typography 
+                              component="span" 
+                              sx={{ 
+                                color: '#999',
+                                fontSize: '1rem',
+                                fontWeight: 400,
+                                fontFamily: "'Inter', sans-serif",
+                                ml: 0.5
+                              }}
+                            >
+                              {product.unit}
+                            </Typography>
+                          </Typography>
+                          <StyledButton 
+                            variant="contained" 
+                            startIcon={<ShoppingCart />} 
+                            onClick={() => handleViewProduct(product)}
+                          >
+                            View Product
+                          </StyledButton>
+                        </Box>
+                      </Box>
+                    </ListProductCard>
+                  ))}
+                </Box>
+              )
+            ) : (
+              <Paper 
+                sx={{ 
+                  p: 4, 
+                  borderRadius: 3, 
+                  textAlign: 'center', 
+                  background: '#fff',
+                  border: '1px dashed rgba(46, 125, 50, 0.4)'
+                }}
+              >
+                <Typography variant="h6" sx={{ fontFamily: "'Poppins', sans-serif", color: '#1B5E20', mb: 1 }}>
+                  No new arrivals yet
+                </Typography>
+                <Typography variant="body2" sx={{ fontFamily: "'Inter', sans-serif", color: '#666' }}>
+                  Add new crops to the NEW_ARRIVAL category to spotlight them here.
+                </Typography>
+              </Paper>
+            )}
           </Grid>
         </Grid>
       </Container>
@@ -745,6 +906,230 @@ const NewArrivalPage = () => {
           Added to cart successfully! Get ready for payment.
         </Alert>
       </Snackbar>
+
+      {/* Footer */}
+      <Footer>
+        <Container maxWidth="lg">
+          <Grid container spacing={4}>
+            {/* Logo and Description */}
+            <Grid item xs={12} md={4}>
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                <img
+                  src="https://img.icons8.com/ios-filled/50/ffffff/plant-under-sun.png"
+                  alt="logo"
+                  style={{ height: 40, marginRight: 8 }}
+                />
+                <Typography
+                  variant="h5"
+                  sx={{
+                    fontFamily: "'Poppins', sans-serif",
+                    fontWeight: 700,
+                    color: '#fff',
+                  }}
+                >
+                  AgriZen
+                </Typography>
+              </Box>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: "'Inter', sans-serif",
+                  lineHeight: 1.8,
+                  color: 'rgba(255, 255, 255, 0.9)',
+                  mb: 2,
+                }}
+              >
+                Connecting farmers with buyers directly, promoting fair pricing and sustainable agriculture.
+                Your trusted marketplace for fresh, organic produce.
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
+                <SocialIcon 
+                  size="small" 
+                  component="a" 
+                  href="https://github.com/vineethnaik" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  <GitHub />
+                </SocialIcon>
+                <SocialIcon 
+                  size="small" 
+                  component="a" 
+                  href="https://www.instagram.com/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  <InstagramIcon />
+                </SocialIcon>
+                <SocialIcon 
+                  size="small" 
+                  component="a" 
+                  href="https://www.linkedin.com/in/eslavath-vineeth-naik-a8ab16285/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  <LinkedInIcon />
+                </SocialIcon>
+              </Box>
+            </Grid>
+
+            {/* Quick Links */}
+            <Grid item xs={12} sm={6} md={2}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 700,
+                  color: '#fff',
+                  mb: 2,
+                }}
+              >
+                Quick Links
+              </Typography>
+              <Stack spacing={1.5}>
+                {[
+                  { name: 'Home', path: '/home' },
+                  { name: 'Products', path: '/products' },
+                  { name: 'Seeds & Saplings', path: '/seeds-saplings' },
+                  { name: 'About Us', path: '/about' },
+                ].map((link) => (
+                  <Button
+                    key={link.name}
+                    onClick={() => navigate(link.path)}
+                    sx={{
+                      fontFamily: "'Inter', sans-serif",
+                      color: 'rgba(255, 255, 255, 0.9)',
+                      textTransform: 'none',
+                      justifyContent: 'flex-start',
+                      '&:hover': {
+                        color: '#fff',
+                        background: 'rgba(255, 255, 255, 0.1)',
+                      },
+                    }}
+                  >
+                    {link.name}
+                  </Button>
+                ))}
+              </Stack>
+            </Grid>
+
+            {/* Contact Info */}
+            <Grid item xs={12} sm={6} md={3}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 700,
+                  color: '#fff',
+                  mb: 2,
+                }}
+              >
+                Contact Us
+              </Typography>
+              <Stack spacing={2}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <EmailIcon sx={{ color: '#52b788' }} />
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontFamily: "'Inter', sans-serif",
+                      color: 'rgba(255, 255, 255, 0.9)',
+                    }}
+                  >
+                    support@agrizen.com
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <PhoneIcon sx={{ color: '#52b788' }} />
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontFamily: "'Inter', sans-serif",
+                      color: 'rgba(255, 255, 255, 0.9)',
+                    }}
+                  >
+                    +91 8125139561
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                  <LocationIcon sx={{ color: '#52b788', mt: 0.5 }} />
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontFamily: "'Inter', sans-serif",
+                      color: 'rgba(255, 255, 255, 0.9)',
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    Plot No . 301 Narendra Enclave Opp Water plant Rd,<br />
+                    Tadeapalli, Guntur, Andhra Pradesh 522501
+                  </Typography>
+                </Box>
+              </Stack>
+            </Grid>
+
+            {/* Newsletter */}
+            <Grid item xs={12} md={3}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 700,
+                  color: '#fff',
+                  mb: 2,
+                }}
+              >
+                Newsletter
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: "'Inter', sans-serif",
+                  color: 'rgba(255, 255, 255, 0.9)',
+                  mb: 2,
+                  lineHeight: 1.6,
+                }}
+              >
+                Subscribe to get updates on new products and special offers.
+              </Typography>
+              <Button
+                variant="contained"
+                sx={{
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 600,
+                  borderRadius: '25px',
+                  background: primaryGradient,
+                  textTransform: 'none',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #1b4332 0%, #40916c 100%)',
+                  },
+                }}
+              >
+                Subscribe
+              </Button>
+            </Grid>
+          </Grid>
+
+          <Box
+            sx={{
+              borderTop: '1px solid rgba(255, 255, 255, 0.2)',
+              mt: 4,
+              pt: 3,
+              textAlign: 'center',
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontFamily: "'Inter', sans-serif",
+                color: 'rgba(255, 255, 255, 0.8)',
+              }}
+            >
+              © {new Date().getFullYear()} AgriZen. All rights reserved. | Premium Farmer Marketplace
+            </Typography>
+          </Box>
+        </Container>
+      </Footer>
     </Box>
   );
 };

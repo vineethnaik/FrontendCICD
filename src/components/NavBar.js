@@ -40,10 +40,11 @@ import { CartContext } from './CartContext';
 
 const StyledAppBar = styled(AppBar)(({ theme }) => ({
   background: 'linear-gradient(135deg, #1B5E20 0%, #2E7D32 50%, #4CAF50 100%)',
-  boxShadow: '0 4px 20px rgba(27, 94, 32, 0.15)',
+  boxShadow: '0 4px 20px rgba(27, 94, 32, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1)',
   position: 'sticky',
   top: 0,
   zIndex: 1100,
+  borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
 }));
 
 const Logo = styled(Typography)(({ theme }) => ({
@@ -89,7 +90,9 @@ const NavButton = styled(Button)(({ theme }) => ({
     transition: 'width 0.3s ease',
   },
   '&:hover': {
-    background: 'rgba(255, 255, 255, 0.1)',
+    background: 'rgba(255, 255, 255, 0.15)',
+    color: '#fff',
+    transform: 'translateY(-2px)',
     '&::after': {
       width: '80%',
     },
@@ -109,8 +112,9 @@ const IconCircle = styled(IconButton)(({ theme }) => ({
   transition: 'all 0.3s ease',
   backdropFilter: 'blur(10px)',
   '&:hover': {
-    background: 'rgba(255, 255, 255, 0.2)',
-    transform: 'scale(1.1)',
+    background: 'rgba(255, 255, 255, 0.25)',
+    transform: 'scale(1.15)',
+    boxShadow: '0 4px 12px rgba(255, 255, 255, 0.2)',
   },
 }));
 
